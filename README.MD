@@ -1,48 +1,50 @@
-# classroom-frontend
+# Classroom: Frontend
 
-<div align="center" style="margin: 30px;">
-    <a href="https://refine.dev">
-    <img alt="refine logo" src="https://refine.ams3.cdn.digitaloceanspaces.com/readme/refine-readme-banner.png">
-    </a>
-</div>
-<br/>
+> 🚧 Work in progress
 
-This [Refine](https://github.com/refinedev/refine) project was generated with [create refine-app](https://github.com/refinedev/refine/tree/master/packages/create-refine-app).
+The admin dashboard for a classroom management system, built with [Refine](https://refine.dev), React 19 and shadcn/ui. The API is [classroom-backend](https://github.com/Jhazeel-mmh/classroom-backend).
 
-## Getting Started
+## What works today
 
-A React Framework for building internal tools, admin panels, dashboards & B2B apps with unmatched flexibility ✨
+- App shell with a sidebar, breadcrumbs, a light/dark theme toggle and a command palette (<kbd>Ctrl</kbd>+<kbd>K</kbd>).
+- **Subjects** list in a data table, and a create form.
+- A custom Refine `DataProvider` that returns mock subjects while the backend endpoints are being built. Switching to the real API means swapping this provider (`src/providers/data.ts`).
 
-Refine's hooks and components simplifies the development process and eliminates the repetitive tasks by providing industry-standard solutions for crucial aspects of a project, including authentication, access control, routing, networking, state management, and i18n.
+## Stack
 
-## Available Scripts
+| Area | Tools |
+| --- | --- |
+| Framework | Refine 5 (resources, routing, notifications, unsaved-changes warnings) |
+| UI | React 19, TypeScript, Tailwind CSS v4, shadcn/ui, lucide-react |
+| Tables and forms | TanStack Table, React Hook Form, Zod |
+| Routing | React Router 7 |
+| Build | Vite, Docker |
 
-### Running the development server.
-
-```bash
-    pnpm dev
-```
-
-### Building for production.
+## Getting started
 
 ```bash
-    pnpm build
+git clone https://github.com/Jhazeel-mmh/classroom-frontend.git
+cd classroom-frontend
+pnpm install
+pnpm dev
 ```
 
-### Running the production server.
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Start the dev server |
+| `pnpm build` | Type-check and build for production |
+| `pnpm start` | Serve the production build |
+
+To run it with Docker:
 
 ```bash
-    pnpm start
+docker build -t classroom-frontend .
+docker run -p 3000:3000 classroom-frontend
 ```
 
-## Learn More
+## Roadmap
 
-To learn more about **Refine**, please check out the [Documentation](https://refine.dev/docs)
-
-- **REST Data Provider** [Docs](https://refine.dev/docs/core/providers/data-provider/#overview)
-- **shadcn/ui** [Docs](https://refine.dev/docs/guides-concepts/general-concepts/#headless-concept)
-- **React Router** [Docs](https://refine.dev/docs/core/providers/router-provider/)
-
-## License
-
-MIT
+- [x] Layout, theme and the subjects list
+- [ ] Connect to the backend API
+- [ ] Departments, classes and enrollments
+- [ ] Authentication (sign-in and sign-up forms are already scaffolded)
