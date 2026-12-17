@@ -5,7 +5,7 @@ import { ListView } from '@/components/refine-ui/views/list-view'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { DEPARTMENTS_OPTIONS } from '@/constants/departments'
+import { DEPARTMENT_OPTIONS } from '@/constants/departments'
 import { Subject } from '@/types'
 import { useTable } from '@refinedev/react-table'
 import { ColumnDef } from '@tanstack/react-table'
@@ -55,7 +55,7 @@ export const SubjectsList = () => {
             },
             {
                 id: 'department',
-                accessorKey: 'department',
+                accessorKey: 'department.name',
                 size: 150,
                 header: () => <p className='column-title'>Department</p>,
                 cell: ({ getValue }) => <Badge variant='secondary'>{getValue<string>()}</Badge>,
@@ -124,7 +124,7 @@ export const SubjectsList = () => {
                                 All Departments
                             </SelectItem>
                             {
-                                DEPARTMENTS_OPTIONS.map(dept => <SelectItem value={dept.value} key={dept.value}>{dept.label}</SelectItem>)
+                                DEPARTMENT_OPTIONS.map(dept => <SelectItem value={dept.value} key={dept.value}>{dept.label}</SelectItem>)
                             }
                         </SelectContent>
                     </Select>
