@@ -2,6 +2,8 @@ import { BACKEND_BASE_URL } from "@/constants/departments";
 import { ListResponse } from "@/types";
 import { createDataProvider, CreateDataProviderOptions } from "@refinedev/rest";
 
+if (!BACKEND_BASE_URL) throw new Error("BACKEND_URL is not configured. Please set VITE_BACKEND_BASE_URL in your .env file")
+
 const options: CreateDataProviderOptions = {
   getList: {
     getEndpoint: ({ resource }) => resource,
