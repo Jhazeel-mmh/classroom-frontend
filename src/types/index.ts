@@ -39,6 +39,7 @@ declare global {
 
     interface CloudinaryWidget {
         open: () => void;
+        destroy: (options?: { removeThumbnails?: boolean }) => Promise<void>;
     }
 
     interface Window {
