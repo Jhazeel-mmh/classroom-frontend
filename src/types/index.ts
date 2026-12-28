@@ -2,8 +2,9 @@ export type Subject = {
     id: number;
     name: string;
     code: string;
-    description: string;
-    department: string;
+    description?: string | null;
+    departmentId: number;
+    department?: Department;
     createdAt?: string;
 };
 
@@ -92,8 +93,9 @@ export type Schedule = {
 
 export type Department = {
     id: number;
+    code: string;
     name: string;
-    description: string;
+    description?: string | null;
 };
 
 export type ClassDetails = {
@@ -102,22 +104,23 @@ export type ClassDetails = {
     description: string;
     status: "active" | "inactive";
     capacity: number;
-    courseCode: string;
-    courseName: string;
-    bannerUrl?: string;
-    bannerCldPubId?: string;
-    subject?: Subject;
-    teacher?: User;
-    department?: Department;
+    enrolled: number;
+    bannerUrl?: string | null;
+    bannerCldPubId?: string | null;
+    subject?: Pick<Subject, "id" | "name" | "code">;
+    teacher?: Pick<User, "id" | "name"> & { email?: string; image?: string };
+    department?: Pick<Department, "id" | "name">;
     schedules: Schedule[];
     inviteCode?: string;
+    isEnrolled?: boolean;
+    students?: Pick<User, "id" | "name" | "email" | "image">[];
 };
 
-export type SignUpPayload = {
-    email: string;
-    name: string;
-    password: string;
-    image?: string;
-    imageCldPubId?: string;
-    role: UserRole;
+export type Stats = {
+    departments: number;
+    subjects: number;
+    classes: number;
+    teachers: number;
+    students: number;
+    myClasses: { id: number; name: string }[];
 };

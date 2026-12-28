@@ -8,51 +8,49 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@/components/ui/separator'
 import { Textarea } from '@/components/ui/textarea'
 import UploadWidget from '@/components/upload-widget'
-import { useBack } from '@refinedev/core'
+import { useRole } from '@/hooks/use-role'
+import { Subject, User } from '@/types'
+import { useBack, useList } from '@refinedev/core'
+import type { BaseRecord, HttpError } from "@refinedev/core";
+import { useForm } from '@refinedev/react-hook-form'
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Controller, useForm } from "react-hook-form"
+import { Controller, useFieldArray } from "react-hook-form"
 import { classSchema } from '@/lib/schema'
 import { z } from "zod"
+import { WEEK_DAYS } from '@/constants'
 
+
+type Values = z.infer<typeof classSchema>
 
 const ClassesCreate = () => {
-    const mockSubjects = [
-        { id: 1, name: 'Computer Science', code: 'CS' },
-        { id: 2, name: 'Mathematics', code: 'MATH' },
-        { id: 3, name: 'Physics', code: 'PHY' },
-    ];
-    const mockTeachers = [
-        { id: 'teacher-1', name: 'Alex Morgan' },
-        { id: 'teacher-2', name: 'Jamie Lee' },
-        { id: 'teacher-3', name: 'Taylor Chen' },
-    ];
+    const role = useRole();
+    const { result: subjects } = useList<Subject>({ resource: 'subjects', pagination: { pageSize: 100 } });
+    const { result: teachers } = useList<User>({
+        resource: 'users',
+        pagination: { pageSize: 100 },
+        filters: [{ field: 'role', operator: 'eq', value: 'teacher' }],
+        queryOptions: { enabled: role === 'admin' },
+    });
 
     const back = useBack();
 
-    const form = useForm({
-    resolver: zodResolver(classSchema),
-    defaultValues: {
-        name: '',
-        description: '',
-        subjectId: 0,
-        teacherId: '',
-        capacity: 0,
-        status: 'active',
-        bannerUrl: '',
-        bannerCldPubId: '',
+    const form = useForm<BaseRecord, HttpError, Values>({
+        resolver: zodResolver(classSchema),
+        defaultValues: {
+            name: '',
+            description: '',
+            subjectId: 0,
+            teacherId: '',
+            capacity: 30,
+            status: 'active',
+            bannerUrl: '',
+            bannerCldPubId: '',
+            schedules: [],
         },
+        refineCoreProps: { resource: 'classes', action: 'create', redirect: 'show' },
     })
+    const schedules = useFieldArray({ control: form.control, name: 'schedules' })
     const bannerCldPubId = form.watch('bannerCldPubId')
-
-   function onSubmit(data: z.infer<typeof classSchema>) {
-        try {
-            // Do something with the form values.
-            console.log(data)
-
-        } catch (error) {
-            console.error("Error creating clases", error);
-        }
-    }
 
     return (
         <CreateView className='class-view'>
@@ -71,19 +69,19 @@ const ClassesCreate = () => {
                     </CardHeader>
                     <Separator/>
                     <CardContent>
-        <form id="form-rhf-demo" onSubmit={form.handleSubmit(onSubmit)}>
+        <form id="class-form" onSubmit={form.handleSubmit(form.refineCore.onFinish)}>
           <div className="grid gap-6">
             <Controller
               name="name"
               control={form.control}
               render={({ field, fieldState }) => (
                 <div className="grid gap-2">
-                  <Label htmlFor="form-rhf-demo-name">
+                  <Label htmlFor="class-form-name">
                     Class Name
                   </Label>
                   <Input
                     {...field}
-                    id="form-rhf-demo-name"
+                    id="class-form-name"
                     aria-invalid={fieldState.invalid}
                     placeholder="Enter class name"
                     autoComplete="off"
@@ -99,20 +97,17 @@ const ClassesCreate = () => {
               control={form.control}
               render={({ field, fieldState }) => (
                 <div className="grid gap-2">
-                  <Label htmlFor="form-rhf-demo-description">
+                  <Label htmlFor="class-form-description">
                     Description
                   </Label>
                   <Textarea
                     {...field}
-                    id="form-rhf-demo-description"
+                    id="class-form-description"
                     placeholder="Describe this class."
                     rows={6}
                     className="min-h-24 resize-none"
                     aria-invalid={fieldState.invalid}
                   />
-                  <p className="text-sm text-muted-foreground">
-                    {(field.value ?? '').length}/100 characters
-                  </p>
                   {fieldState.invalid && (
                     <p className="text-sm text-destructive">{fieldState.error?.message}</p>
                   )}
@@ -125,16 +120,16 @@ const ClassesCreate = () => {
                 control={form.control}
                 render={({ field, fieldState }) => (
                   <div className="grid gap-2">
-                    <Label htmlFor="form-rhf-demo-subject">Subject</Label>
+                    <Label htmlFor="class-form-subject">Subject</Label>
                     <Select
                       value={field.value ? String(field.value) : ''}
                       onValueChange={(value) => field.onChange(Number(value))}
                     >
-                      <SelectTrigger id="form-rhf-demo-subject" aria-invalid={fieldState.invalid}>
+                      <SelectTrigger id="class-form-subject" aria-invalid={fieldState.invalid}>
                         <SelectValue placeholder="Select a subject" />
                       </SelectTrigger>
                       <SelectContent>
-                        {mockSubjects.map((subject) => (
+                        {subjects.data.map((subject) => (
                           <SelectItem key={subject.id} value={String(subject.id)}>
                             {subject.name} ({subject.code})
                           </SelectItem>
@@ -147,18 +142,19 @@ const ClassesCreate = () => {
                   </div>
                 )}
               />
+              {role === 'admin' && (
               <Controller
                 name="teacherId"
                 control={form.control}
                 render={({ field, fieldState }) => (
                   <div className="grid gap-2">
-                    <Label htmlFor="form-rhf-demo-teacher">Teacher</Label>
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger id="form-rhf-demo-teacher" aria-invalid={fieldState.invalid}>
+                    <Label htmlFor="class-form-teacher">Teacher</Label>
+                    <Select value={field.value ?? ''} onValueChange={field.onChange}>
+                      <SelectTrigger id="class-form-teacher" aria-invalid={fieldState.invalid}>
                         <SelectValue placeholder="Select a teacher" />
                       </SelectTrigger>
                       <SelectContent>
-                        {mockTeachers.map((teacher) => (
+                        {teachers.data.map((teacher) => (
                           <SelectItem key={teacher.id} value={teacher.id}>
                             {teacher.name}
                           </SelectItem>
@@ -171,6 +167,7 @@ const ClassesCreate = () => {
                   </div>
                 )}
               />
+              )}
             </div>
             <div className="grid gap-6 sm:grid-cols-2">
               <Controller
@@ -178,9 +175,9 @@ const ClassesCreate = () => {
                 control={form.control}
                 render={({ field, fieldState }) => (
                   <div className="grid gap-2">
-                    <Label htmlFor="form-rhf-demo-capacity">Student Capacity</Label>
+                    <Label htmlFor="class-form-capacity">Student Capacity</Label>
                     <Input
-                      id="form-rhf-demo-capacity"
+                      id="class-form-capacity"
                       type="number"
                       min={1}
                       step={1}
@@ -200,9 +197,9 @@ const ClassesCreate = () => {
                 control={form.control}
                 render={({ field, fieldState }) => (
                   <div className="grid gap-2">
-                    <Label htmlFor="form-rhf-demo-status">Status</Label>
+                    <Label htmlFor="class-form-status">Status</Label>
                     <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger id="form-rhf-demo-status" aria-invalid={fieldState.invalid}>
+                      <SelectTrigger id="class-form-status" aria-invalid={fieldState.invalid}>
                         <SelectValue placeholder="Select a status" />
                       </SelectTrigger>
                       <SelectContent>
@@ -248,6 +245,27 @@ const ClassesCreate = () => {
                 </div>
               )}
             />
+            <fieldset className="grid gap-3">
+              <legend className="text-sm font-medium">Schedule</legend>
+              {schedules.fields.map((slot, index) => (
+                <div key={slot.id} className="flex flex-wrap items-end gap-2">
+                  <select aria-label="Day" className="border-input bg-background h-9 rounded-md border px-2 text-sm" {...form.register(`schedules.${index}.day`)}>
+                    {WEEK_DAYS.map((day) => <option key={day}>{day}</option>)}
+                  </select>
+                  <Input type="time" aria-label="Starts" className="w-32" {...form.register(`schedules.${index}.startTime`)} />
+                  <Input type="time" aria-label="Ends" className="w-32" {...form.register(`schedules.${index}.endTime`)} />
+                  <Button type="button" variant="ghost" onClick={() => schedules.remove(index)}>Remove</Button>
+                  {form.formState.errors.schedules?.[index] && (
+                    <p className="w-full text-sm text-destructive">
+                      {form.formState.errors.schedules[index]?.endTime?.message ?? form.formState.errors.schedules[index]?.startTime?.message}
+                    </p>
+                  )}
+                </div>
+              ))}
+              <Button type="button" variant="outline" className="justify-self-start" onClick={() => schedules.append({ day: WEEK_DAYS[0]!, startTime: '09:00', endTime: '10:00' })}>
+                Add time slot
+              </Button>
+            </fieldset>
           </div>
         </form>
       </CardContent>
@@ -256,8 +274,8 @@ const ClassesCreate = () => {
           <Button type="button" variant="outline" onClick={() => form.reset()}>
             Reset
           </Button>
-          <Button type="submit" form="form-rhf-demo">
-            Submit
+          <Button type="submit" form="class-form" disabled={form.refineCore.formLoading}>
+            Create class
           </Button>
         </div>
       </CardFooter>

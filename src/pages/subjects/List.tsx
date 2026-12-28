@@ -5,18 +5,21 @@ import { ListView } from '@/components/refine-ui/views/list-view'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { DEPARTMENT_OPTIONS } from '@/constants/departments'
-import { Subject } from '@/types'
+import { useRole } from '@/hooks/use-role'
+import { Department, Subject } from '@/types'
+import { useList } from '@refinedev/core'
 import { useTable } from '@refinedev/react-table'
 import { ColumnDef } from '@tanstack/react-table'
 import { Search } from 'lucide-react'
-import React, { useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 
 /**
  * Renders the subjects list with search and department controls, a paginated
  * data table, and a create-subject action.
  */
 export const SubjectsList = () => {
+    const role = useRole();
+    const { result: departments } = useList<Department>({ resource: 'departments', pagination: { pageSize: 100 } });
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedDepartment, setSelectedDepartment] = useState('all');
 
@@ -42,7 +45,7 @@ export const SubjectsList = () => {
                 id: 'code',
                 accessorKey: 'code',
                 size: 100,
-                header: () => <p className='colum-title ml-2'>Code</p>,
+                header: () => <p className='column-title ml-2'>Code</p>,
                 cell: ({ getValue }) => <Badge>{getValue<string>()}</Badge>
             },
             {
@@ -97,8 +100,8 @@ export const SubjectsList = () => {
         <ListView>
             <Breadcrumb />
             <h1 className='page-title'>Subjects List</h1>
-            <div className="intro-r">
-                <p>Quick access to essential metrics and managment tools</p>
+            <div className="intro-row">
+                <p>Search the subjects and filter them by department</p>
             </div>
             <div className="actions-row">
                 <div className="search-field">
@@ -124,11 +127,11 @@ export const SubjectsList = () => {
                                 All Departments
                             </SelectItem>
                             {
-                                DEPARTMENT_OPTIONS.map(dept => <SelectItem value={dept.value} key={dept.value}>{dept.label}</SelectItem>)
+                                departments.data.map(dept => <SelectItem value={dept.name} key={dept.id}>{dept.name}</SelectItem>)
                             }
                         </SelectContent>
                     </Select>
-                    <CreateButton />
+                    {role === 'admin' && <CreateButton />}
                 </div>
             </div>
             <DataTable table={SubjectTable} />
